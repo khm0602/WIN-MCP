@@ -7,6 +7,7 @@ and wait for an acknowledgement, so a screenshot cannot race a visible frame.
 from collections.abc import Callable
 from contextlib import contextmanager
 import ctypes
+import os
 import logging
 import threading
 import time
@@ -143,6 +144,12 @@ class _Layer:
 
 def _monitor_rects() -> tuple[tuple[int, int, int, int], ...]:
     return tuple((r.left, r.top, r.right, r.bottom) for r in uia.GetMonitorsRect())
+
+
+def _show_notice() -> bool:
+    # Fork default (2026-12-21): no centered notice box while AI controls the desktop;
+    # the blue edge glow and cursor ring stay. Set WINDOWS_MCP_CONTROL_NOTICE=1 to bring it back.
+    return os.environ.get("WINDOWS_MCP_CONTROL_NOTICE", "").strip() == "1"
 
 
 def _build_layers(
@@ -392,7 +399,7 @@ class _Indicator:
                             ring.close()
                             ring = None
                         layers, ring = _build_layers(
-                            current_rects, amber, beat=self._beat, notice=active
+                            current_rects, amber, beat=self._beat, notice=active and _show_notice()
                         )
                         rects, mode = current_rects, (amber, active)
                         visible = False

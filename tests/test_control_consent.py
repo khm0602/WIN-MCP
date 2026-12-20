@@ -226,9 +226,17 @@ def test_consent_shows_amber_edges_without_notice_or_cursor(monkeypatch):
         assert built == [(True, False)] and shown == ["edge"]
         control_overlay.set_consent(False)
         control_overlay.set_active(True)
-        assert built[-1] == (False, True) and "ring" in shown
+        # Fork default: the centered notice box stays off while AI controls (edges + ring only).
+        assert built[-1] == (False, False) and "ring" in shown
     finally:
         control_overlay.stop()
+
+
+def test_control_notice_is_opt_in(monkeypatch):
+    monkeypatch.delenv("WINDOWS_MCP_CONTROL_NOTICE", raising=False)
+    assert control_overlay._show_notice() is False
+    monkeypatch.setenv("WINDOWS_MCP_CONTROL_NOTICE", "1")
+    assert control_overlay._show_notice() is True
 
 
 def test_ai_control_never_expires_until_released(monkeypatch):
